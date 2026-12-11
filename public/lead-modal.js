@@ -61,9 +61,17 @@
       form.elements.telefone.setCustomValidity('');
       status.textContent = '';
     });
+    // Quem quer aprender a fazer sites (ou já faz) vê um aviso no lugar dos campos: não vira lead.
+    const foraDoPerfil = () => ['aprender', 'faz-sites'].includes(form.elements.perfil?.value);
+    form.addEventListener('change', event => {
+      if (event.target.name !== 'perfil') return;
+      form.classList.toggle('fora-do-perfil', foraDoPerfil());
+      status.textContent = '';
+      document.dispatchEvent(new CustomEvent('nexo:layout'));
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (saving || completed) return;
+      if (saving || completed || foraDoPerfil()) return;
       const phone = form.elements.telefone.value.replace(/\D/g, '');
       if (!/^(?:55)?[1-9]{2}\d{8,9}$/.test(phone)) {
         form.elements.telefone.setCustomValidity('Informe um WhatsApp válido com DDD.');

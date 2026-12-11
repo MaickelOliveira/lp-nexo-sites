@@ -106,6 +106,35 @@ test('delivery failure preserves input and retry ID without redirecting or claim
   assert.equal(h.calls[0].payload.id, h.calls[1].payload.id);
 });
 
+for (const perfil of ['aprender', 'faz-sites']) {
+  test(`quem marca "${perfil}" vê o aviso e não vira lead`, async () => {
+    const h = harness();
+    const { form } = h.forms[0];
+    const classes = new Set();
+    form.classList = { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) };
+    form.elements.perfil = { value: perfil };
+    form.handlers.change({ target: { name: 'perfil' } });
+    assert(classes.has('fora-do-perfil'));
+    await form.handlers.submit(submitEvent());
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.events.filter(e => e.type === 'nexo:lead-saved').length, 0);
+    assert.equal(h.redirects.length, 0);
+    form.elements.perfil.value = 'contratar';
+    form.handlers.change({ target: { name: 'perfil' } });
+    assert(!classes.has('fora-do-perfil'));
+    await form.handlers.submit(submitEvent());
+    assert.equal(h.calls.length, 1);
+  });
+}
+
+test('os dois formulários perguntam o que a pessoa procura antes de tudo', () => {
+  assert.equal((html.match(/<div class="lead-fields">\s*<fieldset class="lead-wide lead-perfil">/g) || []).length, 2);
+  assert.equal((html.match(/name="perfil" value="contratar" required/g) || []).length, 2);
+  assert.equal((html.match(/name="perfil" value="aprender"/g) || []).length, 2);
+  assert.equal((html.match(/name="perfil" value="faz-sites"/g) || []).length, 2);
+  assert.equal((html.match(/class="lead-wide lead-fora"/g) || []).length, 2);
+});
+
 test('both forms and floating button are included in initial page markup', () => {
   assert.match(html, /<button class="whatsapp-float"[^>]*data-open-lead/);
   assert.match(html, /<form id="contact-lead-form" data-lead-form>/);
@@ -113,5 +142,5 @@ test('both forms and floating button are included in initial page markup', () =>
   assert.equal((html.match(/name="telefone"/g) || []).length, 2);
   assert.equal((html.match(/name="email" type="email"[^>]*required/g) || []).length, 2);
   assert(!html.includes('https://www.instagram.com/nexopro.tp/'));
-  assert.match(html, /lead-modal.js\?v=3/);
+  assert.match(html, /lead-modal.js\?v=4/);
 });
